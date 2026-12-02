@@ -17,6 +17,7 @@ Window {
     property var tts: null
     property bool hablando: tts !== null && tts.state === 1   // 1 = TextToSpeech.Speaking
     property string estado: ''
+    property string pendiente: ''   // texto a decir apenas el motor esté listo
 
     Component.onCompleted: crearTts()
 
@@ -28,6 +29,10 @@ Window {
             tts.stateChanged.connect(function () {
                 if (tts.state === 3) {   // 3 = TextToSpeech.Error
                     app.estado = 'Error: ' + tts.errorString()
+                } else if (tts.state === 0 && app.pendiente !== '') {   // 0 = Ready
+                    let t = app.pendiente
+                    app.pendiente = ''
+                    tts.say(t)
                 }
             })
             estado = 'Listo. Motor: ' + tts.engine
@@ -52,8 +57,15 @@ Window {
             estado = 'Escribí algo primero.'
             return
         }
-        estado = ''
-        tts.say(t)
+        if (tts.state === 0) {
+            estado = ''
+            tts.say(t)
+        } else if (tts.state === 3) {
+            estado = 'Error: ' + tts.errorString()
+        } else {
+            pendiente = t
+            estado = 'Esperando el motor de voz...'
+        }
     }
 
     Column {
